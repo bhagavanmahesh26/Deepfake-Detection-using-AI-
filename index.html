@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deepfake Detection</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .upload-area { border: 2px dashed #ccc; padding: 20px; text-align: center; margin: 20px 0; }
+        .result { margin-top: 20px; padding: 10px; border-radius: 5px; }
+        .real { background-color: #d4edda; color: #155724; }
+        .fake { background-color: #f8d7da; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Deepfake Video Detection</h1>
+        <p>Upload a video to check if it's a deepfake.</p>
+
+        <form id="uploadForm" enctype="multipart/form-data">
+            <div class="upload-area">
+                <input type="file" id="videoInput" name="video" accept="video/*" required>
+                <p>Drag and drop a video file here or click to select</p>
+            </div>
+            <div id="videoPreview" style="display: none; margin: 20px 0;">
+                <h3>Video Preview:</h3>
+                <video id="previewVideo" controls style="max-width: 100%; max-height: 300px;"></video>
+            </div>
+            <button type="submit">Detect Deepfake</button>
+        </form>
+
+        <div id="result" class="result" style="display: none;"></div>
+    </div>
+
+    <script>
+        // Video preview functionality
+        document.getElementById('videoInput').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const previewDiv = document.getElementById('videoPreview');
+            const previewVideo = document.getElementById('previewVideo');
+
+            if (file && file.type.startsWith('video/')) {
+                const videoURL = URL.createObjectURL(file);
+                previewVideo.src = videoURL;
+                previewDiv.style.display = 'block';
+            } else {
+                previewDiv.style.display = 'none';
+                previewVideo.src = '';
+            }
+        });
+
+        // Form submission
+        document.getElementById('uploadForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const resultDiv = document.getElementById('result');
+
+            try {
+                const response = await fetch('/detect', {
+                    method: 'POST',
+                    body: formData
+                });
+                const data = await response.json();
+
+                if (data.error) {
+                    resultDiv.className = 'result fake';
+                    resultDiv.textContent = 'Error: ' + data.error;
+                } else {
+                    resultDiv.className = 'result ' + (data.result === 'Real' ? 'real' : 'fake');
+                    resultDiv.textContent = 'Result: ' + data.result;
+                }
+                resultDiv.style.display = 'block';
+            } catch (error) {
+                resultDiv.className = 'result fake';
+                resultDiv.textContent = 'Error: ' + error.message;
+                resultDiv.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>
